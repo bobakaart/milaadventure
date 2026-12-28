@@ -1,5 +1,5 @@
-// v57: this file changes with every version, and that is how a tablet notices
-const KEEP = 'mila-v57-1c887197', SIZE = 2550620, FILES = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+// v58: this file changes with every version, and that is how a tablet notices
+const KEEP = 'mila-v58-c51ffd8f', SIZE = 2550620, FILES = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 // all of it or nothing: when the download breaks off, the old version simply stays
 const tell = p => self.clients.matchAll({includeUncontrolled: true}).then(L => L.forEach(c => c.postMessage({mila: 'load', p})));
 const game = async () => { const r = await fetch(new Request('./', {cache: 'reload'})); if (!r.ok) throw Error(r.status); let blob; if (r.body && r.body.getReader) { const R = r.body.getReader(), parts = []; let n = 0, last = 0; for (;;) { const {done, value} = await R.read(); if (done) break; parts.push(value); n += value.length; const p = Math.min(99, 100 * n / SIZE); if (p - last > 2) { last = p; tell(p); } } blob = new Blob(parts, {type: 'text/html; charset=utf-8'}); } else blob = await r.blob(); if (!(await blob.text()).includes(KEEP)) throw Error('not the whole game yet'); return new Response(blob, {headers: {'Content-Type': 'text/html; charset=utf-8'}}); };
