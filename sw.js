@@ -1,0 +1,9 @@
+// v57: this file changes with every version, and that is how a tablet notices
+const KEEP = 'mila-v57-1c887197', SIZE = 2550620, FILES = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+// all of it or nothing: when the download breaks off, the old version simply stays
+const tell = p => self.clients.matchAll({includeUncontrolled: true}).then(L => L.forEach(c => c.postMessage({mila: 'load', p})));
+const game = async () => { const r = await fetch(new Request('./', {cache: 'reload'})); if (!r.ok) throw Error(r.status); let blob; if (r.body && r.body.getReader) { const R = r.body.getReader(), parts = []; let n = 0, last = 0; for (;;) { const {done, value} = await R.read(); if (done) break; parts.push(value); n += value.length; const p = Math.min(99, 100 * n / SIZE); if (p - last > 2) { last = p; tell(p); } } blob = new Blob(parts, {type: 'text/html; charset=utf-8'}); } else blob = await r.blob(); if (!(await blob.text()).includes(KEEP)) throw Error('not the whole game yet'); return new Response(blob, {headers: {'Content-Type': 'text/html; charset=utf-8'}}); };
+self.addEventListener('install', e => e.waitUntil((async () => { try { const c = await caches.open(KEEP); await c.addAll(FILES.slice(1).map(f => new Request(f, {cache: 'reload'}))); await c.put('./', await game()); } catch (x) { await caches.delete(KEEP); throw x; } })()));
+self.addEventListener('message', e => { if (e.data === 'use') self.skipWaiting(); });
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(q => q.startsWith('mila-') && q !== KEEP).map(q => caches.delete(q)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => { const u = new URL(e.request.url); if (e.request.method !== 'GET' || u.origin !== location.origin) return; e.respondWith(caches.open(KEEP).then(c => c.match(e.request.mode === 'navigate' ? './' : e.request, {ignoreSearch: true})).then(r => r || fetch(e.request))); });
