@@ -1,5 +1,5 @@
-// v120: this file changes with every version, and that is how a tablet notices
-const KEEP = 'mila-v120-2240e67c', SIZE = 3206814, NOW = 'mila-now', HERE = new URL('./', location.href).href, MORE = ['manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+// v121: this file changes with every version, and that is how a tablet notices
+const KEEP = 'mila-v121-6977c24b', SIZE = 3209434, NOW = 'mila-now', HERE = new URL('./', location.href).href, MORE = ['manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 // saving for the first time. All of it or nothing
 const tell = p => self.clients.matchAll({includeUncontrolled: true}).then(L => L.forEach(c => c.postMessage({mila: 'load', p})));
 const game = async () => { const r = await fetch('./?fresh=' + Date.now(), {cache: 'no-store'}); if (!r.ok) throw Error(r.status); let blob; if (r.body && r.body.getReader) { const R = r.body.getReader(), parts = []; let n = 0, last = 0; for (;;) { const {done, value} = await R.read(); if (done) break; parts.push(value); n += value.length; const p = Math.min(99, 100 * n / SIZE); if (p - last > 2) { last = p; tell(p); } } blob = new Blob(parts, {type: 'text/html; charset=utf-8'}); } else blob = await r.blob(); if (!(await blob.text()).includes(KEEP)) throw Error('not the whole game yet'); return new Response(blob, {headers: {'Content-Type': 'text/html; charset=utf-8'}}); };
